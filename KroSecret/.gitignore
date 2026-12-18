@@ -1,0 +1,15 @@
+Config/Local.xcconfig
+DerivedData/
+/build/
+xcuserdata/
+*.xcuserstate
+*.session*
+*.ipa
+*.p12
+*.mobileprovision
+*.pyc
+__pycache__/
+Vendor/discord_partner_sdk.xcframework/
+.DS_Store
+.venv/
+.ruff_cache/

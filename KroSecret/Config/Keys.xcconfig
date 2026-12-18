@@ -1,0 +1,6 @@
+// Local credentials are optional until you link a platform.
+// Put overrides in Config/Local.xcconfig and keep that file private.
+TELEGRAM_API_ID = 0
+TELEGRAM_API_HASH =
+DISCORD_APP_ID = 0
+#include? "Local.xcconfig"

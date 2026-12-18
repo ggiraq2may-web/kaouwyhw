@@ -1,0 +1,42 @@
+name: iOS build and tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    name: Test and build unsigned IPA
+    runs-on: macos-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install test dependencies
+        run: |
+          python3 -m pip install -r KroSecret/Tests/requirements.txt
+          python3 -m playwright install chromium
+
+      - name: Run project tests
+        run: bash KroSecret/Tools/test.sh
+
+      - name: Build unsigned iOS IPA
+        run: scripts/build_unsigned_ipa.sh
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: KroSecret-XP-Unsigned
+          path: build/ios/unsigned/KroSecret-XP-Unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14

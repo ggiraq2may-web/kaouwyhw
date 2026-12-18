@@ -1,0 +1,5 @@
+// Copy to Config/Local.xcconfig. Use your own application credentials.
+// Never put a personal session, user token, bot token or password here.
+TELEGRAM_API_ID = 0
+TELEGRAM_API_HASH =
+DISCORD_APP_ID = 0

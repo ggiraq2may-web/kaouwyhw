@@ -1,0 +1,39 @@
+90 room / rate pairs, bypass, reset, full-chain overload, block invariance passed.
+Mute on entry and removal of pre-mute tails passed.
+69 responses including complete tails. Maximum absolute error 2.98023224e-08
+10 switches, simultaneous gain + echo, all effects at 10 rates, finite output, arbitrary blocks and mute passed.
+45 send transitions passed. Tails preserved, new words dry and no hidden recall.
+Clipmax 4680 samples, maximum absolute difference 0
+BuzzCut 1025 samples, maximum absolute difference 0
+ClipShifter (fixed) 3510 samples, maximum absolute difference 0
+Silver (wet channel) 216000 samples, maximum absolute difference 7.4505806e-09
+AMPER (neutral) 12000 samples, maximum absolute difference 2.33459085e-11
+test_dynamic_speakers (test_telegram.TestVoice.test_dynamic_speakers) ... ok
+test_login_logic (test_telegram.TestVoice.test_login_logic) ... ok
+test_mute_leave (test_telegram.TestVoice.test_mute_leave) ... ok
+test_stream_not_joined (test_telegram.TestVoice.test_stream_not_joined) ... ok
+test_transport (test_telegram.TestVoice.test_transport) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.011s
+
+OK
+Project references, iPhone destination, embedded runtimes and bank checked.
+12 decoded 48 kHz frames in each direction over local WebRTC.
+3 Chromium WebRTC negotiations with 24 receive slots passed.
+375 667 overflow, tile height: [0, 0, 140]
+375 812 overflow, tile height: [0, 0, 181]
+390 844 overflow, tile height: [0, 0, 163]
+393 852 overflow, tile height: [0, 0, 159]
+402 874 overflow, tile height: [0, 0, 175]
+414 896 overflow, tile height: [0, 0, 209]
+430 932 overflow, tile height: [0, 0, 231]
+Interface passed standalone with synthetic mic
+375 667 overflow, tile height: [0, 0, 140]
+375 812 overflow, tile height: [0, 0, 181]
+390 844 overflow, tile height: [0, 0, 163]
+393 852 overflow, tile height: [0, 0, 159]
+402 874 overflow, tile height: [0, 0, 175]
+414 896 overflow, tile height: [0, 0, 209]
+430 932 overflow, tile height: [0, 0, 231]
+Interface passed with mock iOS bridge

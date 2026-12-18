@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1052c3">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>KroSecret XP · Dev @krofullpower</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="shell">
+<header dir="ltr">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <path d="M5 8L13 5V36L5 33ZM16 5H22V17L30 5H38L27 20L38 35H29L22 25V35H16Z" fill="#052569" transform="translate(1 2)"/>
+      <path d="M4 8L12 5V35L4 32Z" fill="#f1f8fe" stroke="#fefefc"/>
+      <path d="M16 5H22V17L30 5H38L27 20L38 35H29L22 25V35H16Z" fill="#d1ff71" stroke="#f6ffe6"/>
+      <path d="M1 15H9M1 19H9M1 23H9" stroke="#2472be" stroke-width="2"/>
+    </svg>
+    <div><strong>KroSecret <sup>XP</sup></strong><small>Dev @krofullpower</small></div>
+  </div>
+  <div class="headActions"><button data-act="save" aria-label="حفظ الإعدادات" data-i="disk"></button><button data-act="settings" aria-label="الإعدادات" data-i="settings"></button></div>
+</header>
+<main>
+<section id="studio">
+  <button class="route" data-act="rooms">
+    <i data-i="headphones"></i><span id="routename">اختيار روم صوتي</span><span id="status">غير متصل</span><i data-i="left"></i>
+  </button>
+  <div class="unit" id="unit">
+    <div class="topline">
+      <button id="power" data-act="silver" aria-label="تشغيل الكرت الفضي" aria-pressed="true" data-i="power"></button>
+      <div class="engrave"><b>الكرت الفضّي</b><small>KRO · SILVER</small></div>
+      <div class="meter"><label>OUT</label><div id="levels"></div></div>
+    </div>
+    <button id="screen" data-act="presets" aria-label="اختر صدى الكرت الفضي">
+      <canvas id="wave"></canvas>
+      <span class="index" id="index">07 / 15</span>
+      <span id="decay" dir="ltr"></span>
+    </button>
+    <div class="selector">
+      <button data-i="prev" data-act="prev" aria-label="الإعداد السابق"></button>
+      <button data-act="presets" id="preset"><span id="preset-name"></span><i data-i="down"></i></button>
+      <button data-i="next" data-act="next" aria-label="الإعداد التالي"></button>
+    </div>
+  </div>
+  <div id="faders" class="faders"></div>
+  <div class="racklabel"><h2>البلوقنات <small id="enabledCount" dir="ltr"></small></h2><button id="hold" aria-pressed="false" aria-label="اضغط باستمرار لإرسال الصدى بأقصى قيمة">صدى لحظي</button><button id="bypass" data-act="bypass"><i data-i="bypass"></i><span>تجاوز الكل</span></button></div>
+  <div id="fx" class="fx"></div>
+  <div class="trail"><span id="activeFX" dir="ltr"></span><button data-act="chain" aria-label="ترتيب معالجة الصوت">مسار الصوت</button></div>
+</section>
+<section id="rooms" hidden>
+  <h1>الرومات الصوتية</h1>
+  <div class="seg"><button data-act="tg">Telegram</button><button data-act="dc">Discord</button></div>
+  <div id="account"></div>
+</section>
+<section id="library" hidden>
+  <h1>مكتبتي</h1>
+  <div class="racklabel"><h2>إعداداتي</h2><button data-act="save" class="minor"><i data-i="plus"></i>حفظ الحالي</button></div>
+  <div id="saved"></div>
+  <div class="racklabel"><h2>الكرت الفضّي</h2><small>15 PRESETS</small></div>
+  <div id="allRooms" class="presets"></div>
+</section>
+</main>
+<div id="transport">
+  <button id="modes" data-act="micPanel"><i data-i="mic"></i><span id="micLabel">نمط المايك</span></button>
+  <button id="try" data-act="test" class="primary"><i data-i="play"></i>جرّب صوتك</button>
+  <div id="inCall" hidden><button id="leave" data-act="leave" aria-label="مغادرة الروم" data-i="end"></button><button id="mute" class="primary" data-act="mute"></button></div>
+</div>
+<nav><button data-act="studio"><i data-i="sliders"></i>الاستوديو</button><button data-act="rooms"><i data-i="rooms"></i>الرومات</button><button data-act="library"><i data-i="folder"></i>مكتبتي</button><time dir="ltr" id="tray"></time></nav>
+<div id="overlay" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+<div class="knurl"></div><div class="sheetTop"><h2 id="sheetTitle"></h2><button data-act="close" data-i="x" aria-label="إغلاق"></button></div>
+<div id="sheetBody"></div>
+</div></div>
+<div id="notice" role="status" hidden></div>
+</div>
+<script src="bank.js"></script><script src="profiles.js"></script><script src="engine.js"></script><script src="console.js"></script>
+</body></html>
