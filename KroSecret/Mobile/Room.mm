@@ -189,8 +189,7 @@
         if (state == LKRTCPeerConnectionStateConnected && !self->_online) {
             self->_online = YES;
             self->_sink(@{@"event" : @"_live", @"id" : self->_token});
-        } else if (state == LKRTCPeerConnectionStateFailed || state == LKRTCPeerConnectionStateClosed ||
-                   state == LKRTCPeerConnectionStateDisconnected)
+        } else if (state == LKRTCPeerConnectionStateFailed || state == LKRTCPeerConnectionStateClosed)
             [self fail];
     });
 }

@@ -106,9 +106,12 @@ with sync_playwright() as p:
         assert page.evaluate("v[4]===335&&v[9]===1&&v[13]===45&&v[24]===1&&v[34]===60")
         page.click("#try")
         page.click("[data-act=demo]")
+        page.wait_for_function("clip !== null && clip.length > 0")
         page.click("[data-act=dry]")
+        page.wait_for_function("playing !== null")
         assert page.evaluate("playing!==null")
         page.click("[data-act=wet]")
+        page.wait_for_function("playing !== null")
         page.evaluate("window.comparison=playing")
         page.fill("#compares1", "100")
         page.fill("#compares1", "0")
@@ -145,6 +148,11 @@ with sync_playwright() as p:
             page.evaluate(
                 "receive({event:'joining',name:'Voice'});receive({event:'live',name:'Voice',service:'tg',locked:false})"
             )
+            assert page.locator("#speaker").is_visible()
+            page.click("#speaker")
+            assert page.evaluate("calls.some(m=>m.action==='speaker'&&m.value===true)")
+            page.evaluate("receive({event:'speaker',value:true})")
+            assert page.locator("#speaker").get_attribute("aria-pressed") == "true"
             page.click("#mute")
             assert page.evaluate("calls.some(m=>m.action==='mute'&&m.value===false)")
             page.evaluate("receive({event:'muted',value:true,locked:true})")

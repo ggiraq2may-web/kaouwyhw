@@ -735,6 +735,24 @@ input[type='range']::-moz-range-track {
   flex: 1;
   margin: 0;
 }
+#speaker {
+  min-width: 90px;
+  height: 43px;
+  padding: 0 8px;
+  color: #133666;
+  border: 1px solid var(--navy);
+  border-radius: 4px;
+  background: var(--button);
+  box-shadow: inset 1px 1px white, inset -1px -1px #c7c4b9, 0 1px #fff;
+}
+#speaker.on {
+  color: #fff;
+  background: linear-gradient(#4389e7, #1552b0);
+}
+#speaker svg {
+  width: 18px;
+  height: 18px;
+}
 #leave {
   width: 44px;
   height: 43px;

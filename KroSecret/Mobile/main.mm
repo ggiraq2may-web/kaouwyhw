@@ -16,7 +16,7 @@
     Social *_social;
     NSNumber *_ticket;
     NSString *_service, *_title;
-    BOOL _online, _locked, _asking, _checking;
+    BOOL _online, _locked, _asking, _checking, _speaker;
     unsigned _counter, _muteRequest;
     AVAudioEngine *_capture, *_modeEngine;
     NSString *_invitation;
@@ -102,10 +102,17 @@
     });
 }
 - (void)changed:(NSNotification *)msg {
-    if ([msg.userInfo[AVAudioSessionRouteChangeReasonKey] unsignedIntegerValue] !=
-        AVAudioSessionRouteChangeReasonOldDeviceUnavailable)
-        return;
     dispatch_async(dispatch_get_main_queue(), ^{
+        if (self->_ticket) {
+            BOOL speaker = NO;
+            for (AVAudioSessionPortDescription *port in AVAudioSession.sharedInstance.currentRoute.outputs)
+                speaker |= [port.portType isEqualToString:AVAudioSessionPortBuiltInSpeaker];
+            self->_speaker = speaker;
+            [self display:@{@"event" : @"speaker", @"value" : @(speaker)}];
+        }
+        if ([msg.userInfo[AVAudioSessionRouteChangeReasonKey] unsignedIntegerValue] !=
+            AVAudioSessionRouteChangeReasonOldDeviceUnavailable)
+            return;
         [self mute:YES];
         [self finishSample:NO];
         [self stopModeEngine];
@@ -141,12 +148,22 @@
     NSError *err = nil;
     if (![s setCategory:AVAudioSessionCategoryPlayAndRecord
                    mode:call ? AVAudioSessionModeVoiceChat : AVAudioSessionModeDefault
-                options:AVAudioSessionCategoryOptionDefaultToSpeaker |
-                        AVAudioSessionCategoryOptionAllowBluetooth
+                options:AVAudioSessionCategoryOptionAllowBluetoothHFP
                   error:&err])
         return NO;
     [s setPreferredSampleRate:48000 error:nil];
     return [s setActive:YES error:&err];
+}
+- (void)speaker:(BOOL)enabled {
+    NSError *err = nil;
+    AVAudioSessionPortOverride port =
+        enabled ? AVAudioSessionPortOverrideSpeaker : AVAudioSessionPortOverrideNone;
+    if (![AVAudioSession.sharedInstance overrideOutputAudioPort:port error:&err]) {
+        [self note:@"تعذّر تغيير مخرج الصوت."];
+        return;
+    }
+    _speaker = enabled;
+    [self display:@{@"event" : @"speaker", @"value" : @(_speaker)}];
 }
 // Apple's mic preference belongs to the user and may differ from what a route supports.
 - (void)reportMode {
@@ -419,6 +436,7 @@
         }
         NSNumber *ticket = @(++self->_counter);
         self->_ticket = ticket;
+        self->_speaker = NO;
         self->_title = title;
         self->_service = platform;
         self->_invitation = [platform isEqual:@"dc"] ? [key copy] : nil;
@@ -484,6 +502,8 @@
     _ticket = nil;
     _online = NO;
     _locked = NO;
+    _speaker = NO;
+    [AVAudioSession.sharedInstance overrideOutputAudioPort:AVAudioSessionPortOverrideNone error:nil];
     [_meter invalidate];
     _meter = nil;
     if (_room) {
@@ -617,6 +637,8 @@
         [self leave];
     else if ([act isEqual:@"mute"])
         [self mute:[m[@"value"] boolValue]];
+    else if ([act isEqual:@"speaker"] && _ticket)
+        [self speaker:[m[@"value"] boolValue]];
     else if ([act isEqual:@"hand"] && _room && _online)
         [TeleHost send:@{@"action" : @"hand", @"id" : _ticket}];
     else if ([act isEqual:@"record"])

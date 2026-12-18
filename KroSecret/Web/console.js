@@ -16,6 +16,7 @@ const glyphs = {
     'M9 4L10 2H14L15 4L17 5L19.5 4.8L21.5 8.2L20 10.5V13.5L21.5 15.8L19.5 19.2L17 19L15 20L14 22H10L9 20L7 19L4.5 19.2L2.5 15.8L4 13.5V10.5L2.5 8.2L4.5 4.8L7 5ZM15.5 12A3.5 3.5 0 1 1 8.5 12A3.5 3.5 0 1 1 15.5 12',
   headphones:
     'M3 17V12A9 9 0 0 1 21 12V17M3 14Q3 12 5 12H8V20H5Q3 20 3 18ZM21 14Q21 12 19 12H16V20H19Q21 20 21 18Z',
+  speaker: 'M3 9V15H7L12 19V5L7 9ZM16 9A5 5 0 0 1 16 15M18 5A9 9 0 0 1 18 19',
   left: 'M14 5L7 12L14 19',
   prev: 'M15 5L8 12L15 19',
   next: 'M9 5L16 12L9 19',
@@ -504,6 +505,9 @@ function route() {
       : call.muted
         ? icon('mute') + 'فتح المايك'
         : icon('mic') + 'كتم المايك';
+  $('#speaker').innerHTML = icon('speaker') + '<span>' + (call.speaker ? 'السماعة' : 'مكبر الصوت') + '</span>';
+  $('#speaker').setAttribute('aria-pressed', String(!!call.speaker));
+  $('#speaker').classList.toggle('on', !!call.speaker);
   if (call.muted) meter(0);
 }
 function micStatus() {
@@ -602,6 +606,7 @@ window.receive = (m) => {
         online: m.event === 'live',
         muted: true,
         listen: 100,
+        speaker: false,
         locked: !!m.locked,
       };
       page('studio');
@@ -618,6 +623,12 @@ window.receive = (m) => {
       if (call) {
         call.muted = m.value;
         call.locked = m.locked;
+        route();
+      }
+      break;
+    case 'speaker':
+      if (call) {
+        call.speaker = !!m.value;
         route();
       }
       break;
@@ -663,9 +674,12 @@ let clip = null,
   clock,
   epoch = 0,
   sourceKind = '';
-function audio() {
-  if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
-  if (ctx.state !== 'running') ctx.resume();
+async function audio() {
+  const AudioContext = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContext) throw new Error('Web Audio is unavailable');
+  if (!ctx) ctx = new AudioContext();
+  if (ctx.state !== 'running') await ctx.resume();
+  if (ctx.state !== 'running') throw new Error('Web Audio could not start');
   return ctx;
 }
 function ensureWasm() {
@@ -692,18 +706,20 @@ function stopPlay() {
   }
   if (!call) meter(0);
 }
-function listen(dry) {
+async function listen(dry) {
   if (!clip || call) return;
   stopPlay();
-  const c = audio(),
-    data = clip,
-    step = rate / c.sampleRate;
+  const data = clip, sourceRate = rate;
+  let c;
   try {
+    c = await audio();
     ensureWasm();
   } catch {
-    note('المعاينة تتطلب متصفحًا يدعم WebAssembly.');
+    note('تعذّر تشغيل محرك الصوت في هذا المتصفح.');
     return;
   }
+  if (data !== clip || call || panel !== 'test') return;
+  const step = sourceRate / c.sampleRate;
   wasm.clear();
   const node = (playing = c.createScriptProcessor(1024, 0, 1));
   const floats = new Float32Array(wasm.memory.buffer, wasm.block(), 1024);
@@ -742,9 +758,14 @@ function listen(dry) {
   node.connect(c.destination);
   testSheet(dry ? 'dry' : 'wet');
 }
-function pluck() {
+async function pluck() {
   stopPlay();
-  audio();
+  try {
+    await audio();
+  } catch {
+    note('تعذّر تشغيل محرك الصوت في هذا المتصفح.');
+    return;
+  }
   rate = 48000;
   clip = new Float32Array(rate * 2);
   for (const [t, f] of [
@@ -812,7 +833,6 @@ function endRecording(keep) {
 }
 async function record() {
   stopPlay();
-  audio();
   if (bridge) {
     send('record');
     return;
@@ -866,13 +886,19 @@ function testSheet(mode = '') {
 }
 
 let loopNode = null;
-function audition() {
+async function audition() {
   if (!clip || call || loopNode) return;
   stopPlay();
-  const c = audio(),
-    data = clip,
-    hz = rate;
-  ensureWasm();
+  const data = clip, hz = rate;
+  let c;
+  try {
+    c = await audio();
+    ensureWasm();
+  } catch {
+    note('تعذّر تشغيل محرك الصوت في هذا المتصفح.');
+    return;
+  }
+  if (data !== clip || call || loopNode || panel !== 'test') return;
   wasm.clear();
   // Local audition only. The microphone for calls runs entirely in native code.
   const node = (loopNode = c.createScriptProcessor(1024, 0, 1));
@@ -1153,6 +1179,9 @@ document.addEventListener('click', (e) => {
       break;
     case 'mute':
       if (call?.online) call.locked ? send('hand') : send('mute', { value: !call.muted });
+      break;
+    case 'speaker':
+      if (call) send('speaker', { value: !call.speaker });
       break;
   }
 });
