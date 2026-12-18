@@ -152,7 +152,8 @@ function restore(storage) {
       [13, base.length].includes(a.length) &&
       a.every(Number.isFinite) &&
       Number.isInteger(a[0]) &&
-      bank[a[0]];
+      a[0] >= 0 &&
+      a[0] < bank.length;
     const expand = (a) =>
       base.map((d, k) => {
         if (k >= a.length) return d;
@@ -839,6 +840,8 @@ async function record() {
   }
   const id = ++epoch;
   try {
+    const c = await audio();
+    if (panel !== 'test' || epoch !== id) return;
     const mic = await navigator.mediaDevices.getUserMedia({
       audio: { channelCount: 1, echoCancellation: false, autoGainControl: false, noiseSuppression: false },
     });
@@ -854,7 +857,7 @@ async function record() {
     };
     recorder.onstop = async () => {
       try {
-        const decoded = await ctx.decodeAudioData(await new Blob(chunks).arrayBuffer());
+        const decoded = await c.decodeAudioData(await new Blob(chunks).arrayBuffer());
         if (id !== epoch || panel !== 'test') return;
         rate = decoded.sampleRate;
         clip = decoded.getChannelData(0).slice(0, rate * 5);
