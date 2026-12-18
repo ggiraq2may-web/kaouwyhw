@@ -1,0 +1,15 @@
+2026-12-18 21:55:18.314 xcodebuild[1228:9974] -[PBXNativeTarget group]: unrecognized selector sent to instance 0x7b38597400
+2026-12-18 21:55:18.326 xcodebuild[1228:9974] Writing error result bundle to /var/folders/w2/rrf5p87d1bbfyphxc7jdnyvh0000gn/T/ResultBundle_2026-18-12_21-55-0018.xcresult
+xcodebuild: error: Unable to read project 'KroSecret.xcodeproj' from folder '/Users/builder/clone/KroSecret'.
+	Reason: Could not open “KroSecret”
+
+
+	The “PBXGroup” with ID “AD936FCBED631FA67E05C3EA” has an invalid value for “children”. An array of “PBXReference” was expected, but an element of type “PBXNativeTarget” with ID “A172CEDCAE47474B615C54D5” was specified.
+
+These types of problems are typically introduced by invalid version control conflict resolutions, and project changes from external tools.
+
+Open the project file in a text editor to resolve the failure.
+
+
+Build failed :|
+Step 4 script `Build and verify unsigned IPA` exited with status code 74
