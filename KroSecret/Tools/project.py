@@ -250,7 +250,7 @@ def config(scope):
 
 
 target = add(
-    "app",
+    "native-app",
     "PBXNativeTarget",
     buildConfigurationList=config("app"),
     buildPhases=phases,
@@ -284,4 +284,33 @@ project = {
     "rootObject": proj,
 }
 (out / "project.pbxproj").write_text("// !$*UTF8*$!\n" + encode(project) + "\n")
+scheme_dir = out / "xcshareddata/xcschemes"
+scheme_dir.mkdir(parents=True, exist_ok=True)
+(scheme_dir / "KroSecret.xcscheme").write_text(
+    '<?xml version="1.0" encoding="UTF-8"?>\n'
+    '<Scheme LastUpgradeVersion="1600" version="1.7">\n'
+    '  <BuildAction parallelizeBuildables="YES" buildImplicitDependencies="YES">\n'
+    '    <BuildActionEntries>\n'
+    '      <BuildActionEntry buildForTesting="YES" buildForRunning="YES" buildForProfiling="YES" buildForArchiving="YES" buildForAnalyzing="YES">\n'
+    f'        <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="{target}" BuildableName="KroSecret.app" BlueprintName="KroSecret" ReferencedContainer="container:KroSecret.xcodeproj"/>\n'
+    "      </BuildActionEntry>\n"
+    "    </BuildActionEntries>\n"
+    "  </BuildAction>\n"
+    '  <TestAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.DebuggerFoundation.Launcher.LLDB" shouldUseLaunchSchemeArgsEnv="YES">\n'
+    "    <Testables/>\n"
+    "  </TestAction>\n"
+    '  <LaunchAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.DebuggerFoundation.Launcher.LLDB" launchStyle="0" useCustomWorkingDirectory="NO" ignoresPersistentStateOnLaunch="NO" debugDocumentVersioning="YES" debugServiceExtension="internal" allowLocationSimulation="YES">\n'
+    '    <BuildableProductRunnable runnableDebuggingMode="0">\n'
+    f'      <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="{target}" BuildableName="KroSecret.app" BlueprintName="KroSecret" ReferencedContainer="container:KroSecret.xcodeproj"/>\n'
+    "    </BuildableProductRunnable>\n"
+    "  </LaunchAction>\n"
+    '  <ProfileAction buildConfiguration="Release" shouldUseLaunchSchemeArgsEnv="YES" savedToolIdentifier="" useCustomWorkingDirectory="NO" debugDocumentVersioning="YES">\n'
+    '    <BuildableProductRunnable runnableDebuggingMode="0">\n'
+    f'      <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="{target}" BuildableName="KroSecret.app" BlueprintName="KroSecret" ReferencedContainer="container:KroSecret.xcodeproj"/>\n'
+    "    </BuildableProductRunnable>\n"
+    "  </ProfileAction>\n"
+    "  <AnalyzeAction buildConfiguration=\"Debug\"/>\n"
+    '  <ArchiveAction buildConfiguration="Release" revealArchiveInOrganizer="YES"/>\n'
+    "</Scheme>\n"
+)
 print("KroSecret.xcodeproj · iPhone · Discord SDK " + ("on" if dc else "off"))

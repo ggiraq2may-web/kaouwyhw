@@ -146,23 +146,14 @@
 			fileRef = 2975104784A401E3880E2215;
 		};
 		A172CEDCAE47474B615C54D5 = {
-			isa = "PBXNativeTarget";
-			buildConfigurationList = 80E7C67FFE7DC5024A6E7392;
-			buildPhases = (
-				41CF6794BA4200B839C53531,
-				EEF8B9FD5D437DD991CE2695,
-				8BF729FFE074CAEE622C0292,
-				11A4A60B518BF24989D48146,
-				8A1EED22144C3F04485A69EE,
-			);
-			buildRules = (
-			);
-			dependencies = (
-			);
-			name = "KroSecret";
-			productName = "KroSecret";
-			productReference = A8792157CB4F27FB949C035F;
-			productType = "com.apple.product-type.application";
+			isa = "PBXFileReference";
+			lastKnownFileType = "folder";
+			path = "app";
+			sourceTree = "<group>";
+		};
+		F5162E80AC9445C10D98BA05 = {
+			isa = "PBXBuildFile";
+			fileRef = A172CEDCAE47474B615C54D5;
 		};
 		00A05FCE19732187139D3C10 = {
 			isa = "PBXFileReference";
@@ -432,6 +423,7 @@
 				6AE27F664CD0832AD1AAA396,
 				188B97544951B0B6A0B58F53,
 				2975104784A401E3880E2215,
+				A172CEDCAE47474B615C54D5,
 				00A05FCE19732187139D3C10,
 				EFB36971CA57674A330321A4,
 				0B1C71BDAFA77CCA663D0969,
@@ -502,6 +494,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				9F3E8544F716D3882C2F1413,
+				F5162E80AC9445C10D98BA05,
 				552605FBDD15E50FE31113B1,
 				E43FADE1EC96DA30ADD57410,
 				4C8E4166D6AE05479404829D,
@@ -648,6 +641,25 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = "Release";
 		};
+		A1CBF10F3A24A037F304D3BA = {
+			isa = "PBXNativeTarget";
+			buildConfigurationList = 80E7C67FFE7DC5024A6E7392;
+			buildPhases = (
+				41CF6794BA4200B839C53531,
+				EEF8B9FD5D437DD991CE2695,
+				8BF729FFE074CAEE622C0292,
+				11A4A60B518BF24989D48146,
+				8A1EED22144C3F04485A69EE,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "KroSecret";
+			productName = "KroSecret";
+			productReference = A8792157CB4F27FB949C035F;
+			productType = "com.apple.product-type.application";
+		};
 		DFC1D21D28438E531F817435 = {
 			isa = "XCBuildConfiguration";
 			name = "Debug";
@@ -722,7 +734,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				A172CEDCAE47474B615C54D5,
+				A1CBF10F3A24A037F304D3BA,
 			);
 		};
 	};
