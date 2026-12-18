@@ -1,0 +1,176 @@
+Reassemble the KroSecret XP iPhone project from the
+three ZIP archives in this repository.
+
+1. Extract all three archives into the repository root,
+   merging their shared KroSecret directory.
+2. Preserve file permissions and directory structure.
+3. Verify that all 2,729 project files are present.
+4. Ensure the Xcode project, Python.xcframework,
+   LiveKitWebRTC.xcframework, audio engine, plugins,
+   Telegram integration and Discord connector are intact.
+5. Verify the Python framework build scripts are tracked.
+6. Preserve the Windows XP interface and developer credits
+   "Dev @krofullpower".
+7. Run available tests and fix any extraction issues.
+8. After successful verification, remove the three ZIP
+   archives from the working tree.
+9. Commit the complete extracted source code.
+10. Create a GitHub Actions macOS workflow to test
+    the iOS build and produce an unsigned IPA if possible.
+
+Do not remove features, replace audio algorithms,
+or introduce placeholder implementations.
+Report build errors honestly.
+ADDITIONAL TASK — CODEMAGIC IOS BUILD ENVIRONMENT
+
+Prepare the entire KroSecret XP project for automated
+iPhone IPA compilation through https://codemagic.io.
+
+You must implement the configuration directly inside
+the GitHub repository.
+
+PROJECT INFORMATION
+
+App Name: KroSecret XP
+Developer: Dev @krofullpower
+Bundle ID: dev.krofullpower.KroSecret
+Platform: iPhone only
+Minimum iOS: 16.0
+Architecture: ARM64
+
+1. CODEMAGIC CONFIGURATION
+
+Create a complete production-ready codemagic.yaml
+in the repository ROOT directory.
+
+Configure two separate workflows:
+
+Workflow A — Unsigned IPA
+- Use a compatible macOS build machine.
+- Use a compatible stable Xcode version.
+- Compile the Release configuration.
+- Build for generic iOS devices.
+- Disable code signing for this workflow.
+- Package the resulting .app inside Payload/.
+- Generate KroSecret-XP-Unsigned.ipa.
+- Make the IPA available as a downloadable artifact.
+- Do not require Apple signing credentials for this build.
+
+Workflow B — Signed IPA
+- Configure official Codemagic iOS code signing.
+- Support Ad Hoc distribution.
+- Use certificates and provisioning profiles configured
+  through Codemagic.
+- Generate KroSecret-XP-Signed.ipa.
+- Never hardcode signing credentials.
+
+2. XCODE PROJECT PREPARATION
+
+- Locate KroSecret/KroSecret.xcodeproj.
+- Create and commit a shared KroSecret.xcscheme.
+- Verify all build settings and target references.
+- Configure correct framework search paths.
+- Ensure ARM64 device compatibility.
+- Fix missing dependencies and linking errors.
+- Ensure all required build scripts are executable.
+- Verify the microphone permission description.
+- Preserve iPhone-only targeting.
+
+3. DEPENDENCY VALIDATION
+
+Verify and correctly integrate:
+
+- Python.xcframework
+- LiveKitWebRTC.xcframework
+- Telethon
+- Objective-C++
+- C++17 audio processing engine
+- AVFoundation
+- WebKit
+- All existing audio processing modules.
+
+Ensure Python embedding works inside the Codemagic
+macOS build environment.
+
+Verify nested frameworks, dynamic libraries, resources,
+Python packages and their signing requirements.
+
+Keep Discord Social SDK support optional when its
+official framework and application ID are unavailable.
+Do not remove its implementation.
+
+4. BUILD AUTOMATION
+
+Create and commit:
+
+- codemagic.yaml
+- scripts/prepare_ios.sh
+- scripts/build_unsigned_ipa.sh
+- scripts/build_signed_ipa.sh
+- scripts/verify_ipa.sh
+- CODEMAGIC_SETUP.md
+
+Make all scripts compatible with Codemagic macOS runners.
+
+5. AUTOMATIC VALIDATION
+
+Before exporting the IPA, verify:
+
+- Generated application bundle exists.
+- Info.plist is valid.
+- Application executable exists.
+- ARM64 architecture is present.
+- Required embedded frameworks are present.
+- Python runtime and packages are included.
+- Audio engine and interface assets are included.
+- IPA archive structure is valid.
+- No private credentials are committed.
+
+Use strict error handling and generate useful build logs.
+Never report a successful build when compilation fails.
+
+6. PRESERVE ALL EXISTING FEATURES
+
+Do not redesign or remove:
+
+- Windows XP interface.
+- Kro branding.
+- Dev @krofullpower credits.
+- Telegram API ID and API Hash entry.
+- Telegram phone authentication and sessions.
+- Discord integration.
+- Wide Spectrum microphone mode selector.
+- Silver Card reverb and all 15 presets.
+- Haunted Cavern preset.
+- All six existing plugin modules.
+- Simultaneous plugin activation.
+- Microphone amplification controls.
+- Momentary reverb button.
+- Natural reverb tail after reducing the send to zero.
+
+7. DOCUMENTATION
+
+Create an Arabic step-by-step guide explaining how
+to connect this GitHub repository to Codemagic,
+select a workflow, start the build, configure optional
+Apple signing credentials and download the IPA.
+
+8. FINAL OBJECTIVE
+
+The intended user experience is:
+
+GitHub repository
+→ Connect to Codemagic
+→ Select iOS workflow
+→ Start new build
+→ Download IPA
+
+Implement everything possible inside the repository.
+Do not merely provide instructions or example files.
+
+Commit all required changes and clearly report which
+checks were actually executed and which still require
+a macOS build or physical iPhone.
+
+Continue fixing compilation errors until the project
+builds successfully whenever a build runner is available.
