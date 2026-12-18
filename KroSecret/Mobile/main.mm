@@ -469,10 +469,8 @@
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
         if (![ticket isEqual:self->_ticket] || !self->_bus || self->_bus->mute.load())
             return;
-        if (self->_bus->cycles.load() == tick) {
-            [self mute:YES];
-            [self note:@"تم كتم المايك لعدم وصول الصوت إلى محرّك المؤثرات."];
-        }
+        if (self->_bus->cycles.load() == tick)
+            [self note:@"لم يصل الصوت إلى محرك المؤثرات بعد؛ لم نكتم المايك."];
     });
 }
 - (void)mute:(BOOL)flag {
