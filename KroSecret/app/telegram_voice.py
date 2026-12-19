@@ -33,6 +33,7 @@ class Voice:
         self.revision = 0
         self.timer = None
         self.watch = None
+        self.mic_revision = 0
         self.muted_by_user = True
 
     def send(self, event, **data):
@@ -186,9 +187,13 @@ class Voice:
             locked=self.locked,
         )
 
-    def merge(self, rows):
+    def merge(self, rows, *, snapshot_revision=None):
         for p in rows:
             if p.is_self or p.source == self.source:
+                # A periodic snapshot can arrive after a new mic command or admin update.
+                if snapshot_revision is not None and snapshot_revision != self.mic_revision:
+                    continue
+                self.mic_revision += 1
                 self.locked = bool(p.muted and not p.can_self_unmute)
                 if p.muted and not self.muted_by_user:
                     self.muted_by_user = True
@@ -250,6 +255,7 @@ class Voice:
             if self.generation != g or not self.call:
                 return
             try:
+                snapshot_revision = self.mic_revision
                 group = await asyncio.wait_for(
                     self.client(F.phone.GetGroupCallRequest(self.call, 100)), 10
                 )
@@ -260,7 +266,7 @@ class Voice:
                     return
                 if len(group.participants) < 100:
                     self.parts.clear()
-                if self.merge(group.participants):
+                if self.merge(group.participants, snapshot_revision=snapshot_revision):
                     self.renegotiate()
                 self.send(
                     "participants", id=g, count=len(self.parts), locked=self.locked
@@ -277,6 +283,7 @@ class Voice:
         if not value and self.locked:
             self.send("_mute", id=self.generation, muted=True, locked=True)
             return
+        self.mic_revision += 1
         if value:
             self.muted_by_user = True
         reply = await self.client(
@@ -284,13 +291,17 @@ class Voice:
                 self.call, T.InputPeerSelf(), muted=value
             )
         )
+        self.mic_revision += 1
         refused = False
         for u in getattr(reply, "updates", []):
             if (
                 isinstance(u, T.UpdateGroupCallParticipants)
                 and u.call.id == self.call.id
             ):
-                refused = refused or any(p.is_self and p.muted for p in u.participants)
+                refused = refused or any(
+                    (p.is_self or p.source == self.source) and p.muted
+                    for p in u.participants
+                )
                 self.merge(u.participants)
         self.muted_by_user = bool(value or refused or self.locked)
         self.send(
