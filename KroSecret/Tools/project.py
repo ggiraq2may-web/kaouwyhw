@@ -24,6 +24,8 @@ def uid(name):
 
 
 def add(label, isa, **kwargs):
+    if uid(label) in objects:
+        raise ValueError(f"Duplicate Xcode object: {label}")
     objects[uid(label)] = {"isa": isa, **kwargs}
     return uid(label)
 
@@ -85,6 +87,7 @@ for name in (
     "Mobile/Room.h",
     "Mobile/TeleHost.h",
     "Mobile/Sound.hpp",
+    "Mobile/Preview.hpp",
     "Core/Rack.hpp",
     "Core/Silver.hpp",
     "Core/Amplifier.hpp",
