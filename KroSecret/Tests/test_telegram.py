@@ -144,6 +144,20 @@ class TestVoice(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(self.v.call)
         self.assertEqual(self.peer.calls[-1].source, -6)
 
+    async def test_delayed_snapshot_does_not_remute(self):
+        await self.join()
+        revision = self.v.mic_revision
+        await self.v.mute(False, request=12)
+        self.v.merge([person(-6, is_self=True, muted=True, can_self_unmute=True),
+                      person(456)], snapshot_revision=revision)
+        self.assertFalse(self.v.muted_by_user)
+        self.assertIn(456, self.v.slots)
+        self.v.merge([person(-6, is_self=True, muted=True, can_self_unmute=False)])
+        self.assertTrue(self.v.locked and self.v.muted_by_user)
+        self.v.merge([person(-6, is_self=True, muted=False)], snapshot_revision=revision)
+        self.assertTrue(self.v.locked)
+        await self.v.leave()
+
     async def test_dynamic_speakers(self):
         await self.join()
         self.v.merge([person(333, left=True), person(-456)])

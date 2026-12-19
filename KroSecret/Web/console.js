@@ -641,6 +641,17 @@ window.receive = (m) => {
       call = null;
       route();
       break;
+    case 'previewLevel':
+      if (playing?.id === m.id || loopNode?.id === m.id) meter(m.peak);
+      break;
+    case 'previewEnd':
+      if (loopNode?.id === m.id) endAudition();
+      if (playing?.id === m.id) {
+        playing = null;
+        meter(0);
+        if (panel === 'test') testSheet();
+      }
+      break;
     case 'recording':
       if (panel === 'test') started();
       else send('endRecord', { keep: false });
@@ -699,6 +710,16 @@ function ensureWasm() {
 }
 // Stream small blocks for the comparison player. Moving a fader neither restarts
 // playback nor clears the impulse response that is already decaying.
+let previewSerial = 0;
+function nativePreview(dry, loop) {
+  const id = ++previewSerial;
+  const raw = new Uint8Array(clip.buffer, clip.byteOffset, clip.byteLength);
+  let binary = '';
+  for (let i = 0; i < raw.length; i += 8192)
+    binary += String.fromCharCode(...raw.subarray(i, i + 8192));
+  send('preview', { id, dry, loop, rate, audio: btoa(binary) });
+  return { id, disconnect: () => send('stopPreview', { id }) };
+}
 function stopPlay() {
   if (playing) {
     playing.onaudioprocess = null;
@@ -710,6 +731,11 @@ function stopPlay() {
 async function listen(dry) {
   if (!clip || call) return;
   stopPlay();
+  if (bridge) {
+    playing = nativePreview(dry, false);
+    testSheet(dry ? 'dry' : 'wet');
+    return;
+  }
   const data = clip, sourceRate = rate;
   let c;
   try {
@@ -762,7 +788,7 @@ async function listen(dry) {
 async function pluck() {
   stopPlay();
   try {
-    await audio();
+    if (!bridge) await audio();
   } catch {
     note('تعذّر تشغيل محرك الصوت في هذا المتصفح.');
     return;
@@ -892,6 +918,11 @@ let loopNode = null;
 async function audition() {
   if (!clip || call || loopNode) return;
   stopPlay();
+  if (bridge) {
+    loopNode = nativePreview(false, true);
+    showAudition();
+    return;
+  }
   const data = clip, hz = rate;
   let c;
   try {
@@ -929,6 +960,9 @@ async function audition() {
     for (let j = 0; j < out.length; j++) out[j] = floats[j] * 0.62;
   };
   node.connect(c.destination);
+  showAudition();
+}
+function showAudition() {
   panel = 'mix';
   closeSheet();
   paint();

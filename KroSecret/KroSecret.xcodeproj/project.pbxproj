@@ -63,6 +63,12 @@
 			path = "Mobile/Sound.hpp";
 			sourceTree = "<group>";
 		};
+		847852404442EE85B0EFB477 = {
+			isa = "PBXFileReference";
+			lastKnownFileType = "sourcecode.c.h";
+			path = "Mobile/Preview.hpp";
+			sourceTree = "<group>";
+		};
 		0722C7954DEB949FD9DB29C6 = {
 			isa = "PBXFileReference";
 			lastKnownFileType = "sourcecode.c.h";
@@ -410,6 +416,7 @@
 				7A3753D4EDE53742907FB440,
 				1DD1EAF1A6D2648F4A6026FF,
 				9D544E29E8061BC0B9E5C99F,
+				847852404442EE85B0EFB477,
 				0722C7954DEB949FD9DB29C6,
 				DBCF4BA095D3B8F86128F936,
 				1F98EB78F5D5E6A9EC6338FB,

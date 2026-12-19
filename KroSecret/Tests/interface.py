@@ -129,6 +129,15 @@ with sync_playwright() as p:
         page.fill("#compares1", "0")
         assert page.evaluate("playing===window.comparison&&!!playing&&v[1]===0")
         page.click("[data-act=audition]")
+        if native:
+            assert page.evaluate("""()=>{
+              const requests=calls.filter(m=>m.action==='preview');
+              const last=requests.at(-1);
+              receive({event:'previewEnd',id:requests[0].id});
+              receive({event:'previewLevel',id:last.id,peak:0.6});
+              return !ctx && !wasm && requests.length===4 && requests[1].dry &&
+                last.loop && loopNode.id===last.id && atob(last.audio).length===48000*2*4;
+            }""")
         page.wait_for_selector("#levels .on")
         page.click("[data-act=next]")
         page.fill("#s2", "10")
