@@ -24,7 +24,13 @@ assert (
     == objects[tree["rootObject"]]["targets"][0]
 )
 assert scheme_buildable.attrib["BlueprintName"] == "KroSecret"
+assert target["isa"] == "PBXNativeTarget"
 for k, d in objects.items():
+    if d["isa"] == "PBXGroup":
+        for child in d["children"]:
+            assert objects[child]["isa"] in {"PBXFileReference", "PBXGroup", "PBXVariantGroup"}
+    if d["isa"] == "PBXBuildFile":
+        assert objects[d["fileRef"]]["isa"] == "PBXFileReference"
     if d["isa"] == "PBXFileReference" and d["sourceTree"] == "<group>":
         file = p / d["path"]
         assert file.exists(), file
