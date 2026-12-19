@@ -4,6 +4,7 @@
 #import <AVFAudio/AVFAudio.h>
 #import <AVFoundation/AVFoundation.h>
 #import "Room.h"
+#include "Preview.hpp"
 
 @interface Console : UIViewController <WKNavigationDelegate, WKScriptMessageHandler>
 @end
@@ -21,10 +22,13 @@
     AVAudioEngine *_capture, *_modeEngine;
     NSString *_invitation;
     BOOL _voiceProcessing;
-    unsigned _meterTicks;
+    unsigned _meterTicks, _lastCycles, _stalled;
     NSMutableData *_sample;
     double _rate;
-    NSTimer *_meter;
+    NSTimer *_meter, *_previewTimer;
+    AVAudioEngine *_player;
+    std::shared_ptr<kro::Preview> _preview;
+    NSNumber *_previewID;
 }
 - (UIStatusBarStyle)preferredStatusBarStyle {
     return UIStatusBarStyleLightContent;
@@ -78,6 +82,7 @@
     [self leave];
     [self finishSample:NO];
     [self stopModeEngine];
+    [self stopPreview];
     [web reload];
 }
 - (void)display:(NSDictionary *)m {
@@ -97,6 +102,7 @@
     dispatch_async(dispatch_get_main_queue(), ^{
         [self leave];
         [self finishSample:NO];
+        [self stopPreview];
         [self stopModeEngine];
         [self reportMode];
     });
@@ -115,11 +121,13 @@
             return;
         [self mute:YES];
         [self finishSample:NO];
+        [self stopPreview];
         [self stopModeEngine];
         [self reportMode];
     });
 }
 - (void)background:(NSNotification *)msg {
+    [self stopPreview];
     [self stopModeEngine];
     [self finishSample:NO];
     if (_ticket && !_online)
@@ -129,6 +137,7 @@
 - (void)permission:(void (^)(void))go {
     if (_asking || _checking || _ticket || _modeEngine)
         return;
+    [self stopPreview];
     _asking = YES;
     [AVAudioSession.sharedInstance requestRecordPermission:^(BOOL granted) {
         dispatch_async(dispatch_get_main_queue(), ^{
@@ -239,6 +248,70 @@
                                [self stopModeEngine];
                        });
     }];
+}
+- (void)stopPreview {
+    if (!_previewID)
+        return;
+    NSNumber *token = _previewID;
+    _previewID = nil;
+    [_previewTimer invalidate];
+    _previewTimer = nil;
+    [_player stop];
+    _player = nil;
+    _preview.reset();
+    [AVAudioSession.sharedInstance setActive:NO
+                                 withOptions:AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation
+                                       error:nil];
+    [self display:@{@"event": @"previewEnd", @"id": token}];
+}
+- (BOOL)startPreview:(NSDictionary *)m {
+    [self stopPreview];
+    int rate = [m[@"rate"] intValue];
+    NSString *encoded = m[@"audio"];
+    if (_ticket || _checking || _asking || _modeEngine || rate < 8000 || rate > 96000 ||
+        ![encoded isKindOfClass:NSString.class] || encoded.length > 2600000)
+        return NO;
+    NSData *data = [[NSData alloc] initWithBase64EncodedString:encoded options:0];
+    if (!data.length || data.length % sizeof(float) || data.length > 5 * rate * sizeof(float))
+        return NO;
+    AVAudioSession *session = AVAudioSession.sharedInstance;
+    if (![session setCategory:AVAudioSessionCategoryPlayback mode:AVAudioSessionModeDefault
+                      options:0 error:nil] || ![session setActive:YES error:nil])
+        return NO;
+    _previewID = m[@"id"];
+    auto state = std::make_shared<kro::Preview>(data.bytes, data.length / sizeof(float), rate,
+                                               [m[@"dry"] boolValue], [m[@"loop"] boolValue]);
+    state->sound.set(_patch);
+    _preview = state;
+    _player = [AVAudioEngine new];
+    AVAudioFormat *format = [[AVAudioFormat alloc] initStandardFormatWithSampleRate:rate channels:1];
+    AVAudioSourceNode *source = [[AVAudioSourceNode alloc] initWithFormat:format renderBlock:
+        ^OSStatus(BOOL *silent, const AudioTimeStamp *time, AVAudioFrameCount frames, AudioBufferList *output) {
+            state->render(static_cast<float *>(output->mBuffers[0].mData), (int)frames);
+            *silent = NO;
+            return 0;
+        }];
+    [_player attachNode:source];
+    [_player connect:source to:_player.mainMixerNode format:format];
+    if (![_player startAndReturnError:nil]) {
+        [self stopPreview];
+        return NO;
+    }
+    __weak Console *weak = self;
+    _previewTimer = [NSTimer scheduledTimerWithTimeInterval:.08 repeats:YES block:^(NSTimer *timer) {
+        Console *owner = weak;
+        if (!owner || timer != owner->_previewTimer) {
+            [timer invalidate];
+            return;
+        }
+        if (state->done || !owner->_player.isRunning) {
+            [owner stopPreview];
+            return;
+        }
+        [owner display:@{@"event": @"previewLevel", @"id": owner->_previewID,
+                         @"peak": @(state->sound.peak.exchange(0))}];
+    }];
+    return YES;
 }
 - (void)beginSample {
     if (![self activate:YES]) {
@@ -461,17 +534,24 @@
                        });
     }];
 }
+// The call timer checks callback progress, never amplitude (silence is valid).
 - (void)checkCapture {
-    if (!_bus || _bus->mute.load())
+    if (!_bus || _bus->mute.load() || !_online || _locked) {
+        _stalled = 0;
         return;
-    NSNumber *ticket = _ticket;
+    }
     unsigned tick = _bus->cycles.load();
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
-        if (![ticket isEqual:self->_ticket] || !self->_bus || self->_bus->mute.load())
-            return;
-        if (self->_bus->cycles.load() == tick)
-            [self note:@"لم يصل الصوت إلى محرك المؤثرات بعد؛ لم نكتم المايك."];
-    });
+    if (tick != _lastCycles) {
+        _lastCycles = tick;
+        _stalled = 0;
+        return;
+    }
+    if (++_stalled == 25 && _room) {
+        [self activate:YES];
+        [_room recoverCapture];
+    } else if (_stalled == 50) {
+        [self note:@"لم تصل عينات المايك إلى المؤثرات. تحقّق من مدخل الصوت وأعد فتح المايك."];
+    }
 }
 - (void)mute:(BOOL)flag {
     if (!_online)
@@ -489,7 +569,7 @@
         }];
     } else
         [_social mute:flag];
-    [self checkCapture];
+    _stalled = 0;
     [self display:@{@"event" : @"muted", @"value" : @(_bus->mute.load()), @"locked" : @(_locked)}];
 }
 - (void)leave {
@@ -542,7 +622,7 @@
             return;
         _locked = [m[@"locked"] boolValue];
         [_room mute:_locked || [m[@"muted"] boolValue]];
-        [self checkCapture];
+        _stalled = 0;
         [self display:@{@"event" : @"muted", @"value" : @(_bus->mute.load()), @"locked" : @(_locked)}];
     } else if ([kind isEqual:@"_live"]) {
         if (_online)
@@ -560,6 +640,7 @@
         _meter = [NSTimer scheduledTimerWithTimeInterval:.08
                                                  repeats:YES
                                                    block:^(NSTimer *t) {
+                                                       [self checkCapture];
                                                        if (++self->_meterTicks % 16 == 0)
                                                            [self reportMode];
                                                        if (self->_bus)
@@ -621,6 +702,13 @@
                                    if (!ok)
                                        [self note:@"تعذّر فتح رابط القناة."];
                                }];
+    } else if ([act isEqual:@"preview"] && [m[@"id"] isKindOfClass:NSNumber.class]) {
+        if (![self startPreview:m]) {
+            [self display:@{@"event": @"previewEnd", @"id": m[@"id"]}];
+            [self note:@"تعذّر تشغيل المعاينة على مخرج الصوت الحالي."];
+        }
+    } else if ([act isEqual:@"stopPreview"] && [_previewID isEqual:m[@"id"]]) {
+        [self stopPreview];
     } else if ([act isEqual:@"patch"]) {
         NSArray *v = m[@"v"];
         if (![v isKindOfClass:NSArray.class] || v.count != kro::Count)
@@ -629,6 +717,8 @@
             _patch.v[i] = [v[i] floatValue];
         if (_bus)
             _bus->set(_patch);
+        if (_preview && !_preview->dry)
+            _preview->sound.set(_patch);
     } else if ([act isEqual:@"store"] && [m[@"storage"] length] < 50000)
         [prefs setObject:m[@"storage"] forKey:@"rack"];
     else if ([act isEqual:@"leave"])

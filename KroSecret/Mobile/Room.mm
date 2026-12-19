@@ -49,11 +49,12 @@
                                        capturePostProcessingDelegate:self
                                          renderPreProcessingDelegate:nil];
     _factory = [[LKRTCPeerConnectionFactory alloc]
-        initWithAudioDeviceModuleType:LKRTCAudioDeviceModuleTypePlatformDefault
+        initWithAudioDeviceModuleType:LKRTCAudioDeviceModuleTypeAudioEngine
                 bypassVoiceProcessing:NO
                        encoderFactory:nil
                        decoderFactory:nil
                 audioProcessingModule:_apm];
+    _factory.audioDeviceModule.voiceProcessingAGCEnabled = NO;
     LKRTCConfiguration *config = [LKRTCConfiguration new];
     config.sdpSemantics = LKRTCSdpSemanticsUnifiedPlan;
     config.bundlePolicy = LKRTCBundlePolicyMaxBundle;
@@ -146,13 +147,29 @@
     if (flag) {
         _bus->lock();
         _track.isEnabled = NO;
-    } else if (_online) {
+        _apm.muted = YES;
+    } else if (_online && _bus->mute.load()) {
+        _apm.muted = NO;
         _bus->discard = true;
         _bus->mute = false;
         _track.isEnabled = YES;
     }
 }
+- (void)recoverCapture {
+    if (!_online || !_pc || _bus->mute.load() || !_track.isEnabled)
+        return;
+    // Keep the original sender and SSRC. Never start a second mic or send raw audio.
+    _track.isEnabled = NO;
+    LKRTCAudioDeviceModule *device = _factory.audioDeviceModule;
+    if (device.isRecording)
+        [device stopRecording];
+    _apm.capturePostProcessingDelegate = self;
+    _apm.muted = NO;
+    [device initAndStartRecording];
+    _track.isEnabled = YES;
+}
 - (void)stop {
+    _online = NO;
     _bus->lock();
     _track.isEnabled = NO;
     _pc.delegate = nil;
@@ -171,11 +188,9 @@
     // WebRTC AudioBuffer::channels uses float samples in signed 16-bit units.
     float *mic = [b rawBufferForChannel:0];
     int n = (int)b.frames;
-    for (int i = 0; i < n; i++)
-        mic[i] *= 1.f / 32768.f;
-    _bus->run(mic, n, _hz);
-    for (int i = 0; i < n; i++)
-        mic[i] *= 32767.f;
+    if (!mic)
+        return;
+    _bus->capture(mic, n, _hz);
     for (size_t c = 1; c < b.channels; c++)
         memcpy([b rawBufferForChannel:c], mic, n * sizeof(float));
 }

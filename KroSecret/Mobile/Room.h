@@ -6,6 +6,7 @@
 - (void)answer:(NSString *)sdp;
 - (void)update;
 - (void)mute:(BOOL)flag;
+- (void)recoverCapture;
 - (void)stop;
 @end
 @interface Social : NSObject

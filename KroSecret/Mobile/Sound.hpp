@@ -42,6 +42,16 @@ struct Sound {
         if (peak.load() < rack.peak)
             peak = rack.peak;
     }
+    // LiveKit AudioBuffer channels are planar floats in signed PCM16 units.
+    void capture(float *mic, int n, int hz) {
+        if (!mic || n <= 0)
+            return;
+        for (int i = 0; i < n; ++i)
+            mic[i] *= 1.f / 32768.f;
+        run(mic, n, hz);
+        for (int i = 0; i < n; ++i)
+            mic[i] *= 32768.f;
+    }
     void interleaved(int16_t *data, uint64_t n, int hz, uint64_t ch) {
         if (!data || !ch)
             return;
